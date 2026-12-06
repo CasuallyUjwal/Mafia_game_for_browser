@@ -5,8 +5,7 @@
   "description": "Mafia: online multiplayer social deduction game (static site + Supabase)",
   "scripts": {
     "dev": "serve .",
-    "start": "serve .",
-    "build": "echo \"Static site: no build step\""
+    "start": "serve ."
   },
   "devDependencies": {
     "serve": "14.2.4"
