@@ -2,7 +2,6 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mafia Online</title>
-<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
@@ -34,7 +33,7 @@ label.row{display:flex;gap:10px;align-items:center;margin:8px 0}
 <div class="moon"></div>
 <main><div id="err"></div><div id="main"></div><div id="chat"></div></main>
 <script>
-const {SUPABASE_URL:URL_,SUPABASE_ANON_KEY:KEY}=window.MAFIA_CONFIG; // set in config.js. Only the public (publishable) key belongs here.
+const URL_="https://grqrdpkwpypruwrgfzzd.supabase.co", KEY="sb_publishable_Yqk4gEtGCaoqhtlH3SYRgQ_CnSQ6Oji"; // publishable key is safe in client code; RLS protects the data
 const SB=supabase.createClient(URL_,KEY);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -94,7 +93,7 @@ async function reload(){
  if(!code)return;
  const[r,p,l,c,s,pr]=await Promise.all([
   SB.from("rooms").select("code,host,cfg,phase,round,phase_ends,winner").eq("code",code).maybeSingle(),
-  SB.from("players").select("uid,name,alive,connected").eq("room_code",code).order("name"),
+  SB.from("players").select("uid,name,alive,connected,is_bot").eq("room_code",code).order("name"),
   SB.from("log").select("*").eq("room_code",code).order("id"),
   SB.from("chat").select("*").eq("room_code",code).order("id"),
   SB.from("secrets").select("uid,role").eq("room_code",code),
@@ -156,7 +155,7 @@ function lobby(){
  const h=isHost(),c=cfgD,link=location.origin+location.pathname+"?room="+code;
  return`<p class="mute">Share this code or QR with your friends.</p><div class="code">${esc(code)}</div><div id="qr" style="display:flex;justify-content:center;margin:10px 0"></div>
  <p class="small mute" style="text-align:center;word-break:break-all">${esc(link)}</p>
- <div class="card"><b>Players (${players.length}/25)</b>${players.map(p=>`<p>${esc(p.name)}${p.uid===room.host?" (host)":""} <span class="${p.connected?"":"off"}">${p.connected?"":"offline"}</span>${h&&p.uid!==U?` <button class="ghost" onclick="rm('${p.uid}')">Remove</button>`:""}</p>`).join("")}</div>
+ <div class="card"><b>Players (${players.length}/25)</b>${players.map(p=>`<p>${esc(p.name)}${p.uid===room.host?" (host)":""}${p.is_bot?" (bot)":""} <span class="${p.connected?"":"off"}">${p.connected?"":"offline"}</span>${h&&p.uid!==U?` <button class="ghost" onclick="rm('${p.uid}')">Remove</button>`:""}</p>`).join("")}${h?`<div class="actions"><button class="ghost" onclick="addBot()" ${players.length>=25?"disabled":""}>Add bot</button><button class="ghost" onclick="fillBots()" ${players.length>=5?"disabled":""}>Fill to 5 with bots</button></div>`:""}</div>
  ${h?`<div class="card"><b>Rules</b>
  <label class="row"><input type="checkbox" ${c.det?"checked":""} onchange="cf('det',this.checked)"> Detective</label>
  <label class="row"><input type="checkbox" ${c.doc?"checked":""} onchange="cf('doc',this.checked)"> Doctor</label>
@@ -170,6 +169,8 @@ function lobby(){
 function qr(){const e=$("qr");if(e&&typeof QRCode!=="undefined"){e.innerHTML="";new QRCode(e,{text:location.origin+location.pathname+"?room="+code,width:150,height:150,colorDark:"#000",colorLight:"#fff"})}}
 async function cf(k,v){cfgD[k]=v;await call("update_cfg",{c:code,p_cfg:cfgD})}
 const go=()=>call("start_game",{c:code}).then(refresh);
+const addBot=()=>call("add_bot",{c:code}).then(refresh);
+async function fillBots(){for(let n=players.length;n<5;n++)await call("add_bot",{c:code});refresh()}
 const rm=u=>call("remove_player",{c:code,u}).then(refresh);
 const skip=()=>call("host_skip",{c:code}).then(refresh);
 
